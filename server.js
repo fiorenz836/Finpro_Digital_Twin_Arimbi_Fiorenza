@@ -4,7 +4,6 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import zlib from "node:zlib";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const {
@@ -47,8 +46,8 @@ function writeLog(d) {
   }
   const w = d.weather?.current ?? {}, a = d.air?.current ?? {}, t = d.traffic[0] ?? {};
   const row = [d.fetched_at, w.time, w.temperature_2m, w.relative_humidity_2m, w.precipitation,
-  w.wind_speed_10m, w.wind_direction_10m, a.pm2_5, a.pm10, a.us_aqi,
-  t.currentSpeed, t.freeFlowSpeed].map(v => v ?? "").join(",");
+    w.wind_speed_10m, w.wind_direction_10m, a.pm2_5, a.pm10, a.us_aqi,
+    t.currentSpeed, t.freeFlowSpeed].map(v => v ?? "").join(",");
   fs.appendFileSync(LOG_FILE, row + "\n");
 }
 
@@ -83,6 +82,20 @@ let cache = { time: 0, data: null }, inflight = null;
 
 const app = express();
 
+// ---------- Cache headers untuk aset statis (tile, GeoJSON, PMtiles, COG) ----------
+app.use((req, res, next) => {
+  const url = req.path;
+  // Immutable assets (tile, vector tile, COG, PMtiles, GeoJSON) → cache 1 tahun
+  if (url.match(/\.(png|jpg|jpeg|webp|pbf|mvt|pmtiles|tif|tiff|cog|geojson|json)$/i)) {
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  }
+  // HTML/JS/CSS → cache pendek, validasi
+  else if (url.match(/\.(html|js|css|map)$/i)) {
+    res.setHeader("Cache-Control", "public, max-age=3600, must-revalidate");
+  }
+  next();
+});
+
 app.get("/api/env", async (req, res) => {
   try {
     if (cache.data && Date.now() - cache.time < CACHE_MS) {
@@ -102,27 +115,7 @@ app.get("/api/env", async (req, res) => {
   }
 });
 
-const dataDir = path.join(__dirname, "public", "data");
-const dataPrefix = path.resolve(dataDir) + path.sep;
-
-// Kompresi gzip untuk file GeoJSON agar transfer ke browser lebih ringan
-app.get(/^\/data\/.*\.geojson$/i, (req, res, next) => {
-  if (!req.headers["accept-encoding"]?.includes("gzip")) return next();
-  const rel = req.path.replace(/^\/+/, "");
-  const filePath = path.resolve(__dirname, "public", rel);
-  if (!filePath.startsWith(dataPrefix)) return next();
-  fs.stat(filePath, (err, st) => {
-    if (err || !st.isFile()) return next();
-    res.setHeader("Content-Type", "application/geo+json; charset=utf-8");
-    res.setHeader("Content-Encoding", "gzip");
-    res.setHeader("Vary", "Accept-Encoding");
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    fs.createReadStream(filePath).pipe(zlib.createGzip()).on("error", next).pipe(res);
-  });
-});
-
-app.use("/data", express.static(dataDir, { maxAge: "7d" }));
-app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
+app.use(express.static(path.join(__dirname, "public")));
 
 app.listen(PORT, () => {
   console.log(`Digital Twin KIPP berjalan di http://localhost:${PORT}`);
