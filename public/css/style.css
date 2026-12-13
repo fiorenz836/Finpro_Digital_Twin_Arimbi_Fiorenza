@@ -19,7 +19,7 @@ html, body, #cesiumContainer { margin: 0; height: 100%; width: 100%; overflow: h
   max-height: calc(100% - 70px); overflow-y: auto;
 }
 #leftPanel { left: 12px; width: 250px; }
-#envPanel { right: 12px; width: 290px; top: 52px; }
+#envPanel { right: 12px; width: 290px; top: 300px; }
 
 .panel-head h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 .panel-head h2 { font-size: 15px; margin: 0; font-weight: 700; }
