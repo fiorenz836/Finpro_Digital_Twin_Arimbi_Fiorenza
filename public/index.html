@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital Twin KIPP IKN</title>
+  <!-- Ganti 1.123 dengan versi terbaru di cesium.com/downloads bila perlu -->
+  <link rel="preconnect" href="https://cesium.com">
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Widgets/widgets.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+
+  <!-- Panel kiri: layer dan analisis -->
+  <aside id="leftPanel" class="panel">
+    <header class="panel-head">
+      <h1>Digital Twin KIPP IKN</h1>
+      <p class="muted">Orthophoto UAV, terrain DTM, bangunan LOD1</p>
+    </header>
+
+    <details open>
+      <summary>Layer</summary>
+      <label><input type="checkbox" id="cOrtho" checked> Orthophoto</label>
+      <label class="indent">Transparansi <input type="range" id="aOrtho" min="0" max="1" step="0.1" value="1"></label>
+      <label><input type="checkbox" id="cHill"> Hillshade</label>
+      <label><input type="checkbox" id="cSlope"> Slope</label>
+      <label><input type="checkbox" id="cKontur"> Kontur</label>
+      <label><input type="checkbox" id="cBang" checked> Bangunan LOD1</label>
+      <label><input type="checkbox" id="cTerr" checked> Terrain DTM</label>
+      <label><input type="checkbox" id="cEnv" checked> Indikator lingkungan</label>
+      <button id="btnHome" class="btn">Kembali ke KIPP</button>
+    </details>
+
+    <details>
+      <summary>Analisis</summary>
+      <div class="block">
+        <label><input type="checkbox" id="cShadow"> Bayangan matahari</label>
+        <label class="indent">Jam <input type="range" id="sJam" min="6" max="18" step="0.25" value="9">
+          <output id="oJam">09:00</output> WITA</label>
+      </div>
+      <div class="block">
+        <label><input type="checkbox" id="cAir"> Simulasi genangan</label>
+        <label class="indent">Muka air <input type="range" id="sAir"> <output id="oAir"></output> m</label>
+      </div>
+      <div class="block">
+        <label>Sorot bangunan setinggi minimal <output id="oTinggi">0</output> m</label>
+        <input type="range" id="sTinggi" min="0" max="50" step="1" value="0">
+        <p id="hasilFilter" class="muted"></p>
+      </div>
+      <p id="statBangunan" class="muted"></p>
+    </details>
+
+    <p class="hint">Scroll: zoom. Klik kiri tahan: geser. Klik kanan tahan atau Ctrl + klik kiri: miring dan putar. Klik bangunan untuk melihat atribut.</p>
+  </aside>
+
+  <!-- Panel kanan: data lingkungan -->
+  <aside id="envPanel" class="panel">
+    <header class="panel-head row">
+      <h2>Kondisi lingkungan</h2>
+      <button id="btnRefresh" class="btn small">Perbarui</button>
+    </header>
+    <div id="alarm"></div>
+    <dl id="envList" class="env-list"><dd class="muted">Memuat data...</dd></dl>
+    <div class="chart-head">
+      <span>24 jam terakhir dan ke depan</span>
+      <select id="selSeries">
+        <option value="suhu">Suhu</option>
+        <option value="hujan">Curah hujan</option>
+        <option value="pm25">PM2.5</option>
+      </select>
+    </div>
+    <div class="chart-box"><canvas id="grafik"></canvas></div>
+    <p id="envStatus" class="muted small"></p>
+    <p class="muted small">Sumber: Open-Meteo (cuaca), CAMS via Open-Meteo (kualitas udara), TomTom (lalu lintas)</p>
+  </aside>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Cesium.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/env.js"></script>
+</body>
+</html>
